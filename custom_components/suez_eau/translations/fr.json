@@ -1,0 +1,28 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connexion au portail Suez Eau",
+        "description": "Saisissez les identifiants de votre compte **Tout sur mon eau** (www.toutsurmoneau.fr) : adresse email et mot de passe.\n\nLe tarif en €/m³ (TTC) sert à estimer les coûts de votre consommation d'eau ; renseignez le tarif de votre contrat.\n\n*(Module communautaire non officiel. Vos identifiants sont stockés exclusivement en local sur votre serveur Home Assistant).*",
+        "data": {
+          "email": "Adresse email",
+          "password": "Mot de passe",
+          "price_m3": "Tarif manuel (€/m³ TTC)"
+        }
+      },
+      "account_info": {
+        "title": "Compte Suez Eau connecté",
+        "description": "Connexion réussie ! Récapitulatif :\n\n- **Titulaire** : {customer_name}\n- **Email** : {email}\n- **Point de livraison** : `{pdl}`\n- **Adresse** : {address}\n- **Compteur** : eau communicant (matricule {meter_matricule})\n- **Contrat** : {tariff}\n- **Tarif utilisé** : {price_m3} €/m³\n\nCliquez sur **Valider** pour créer l'appareil et ses capteurs."
+      }
+    },
+    "error": {
+      "invalid_auth": "Identifiants Suez invalides : vérifiez votre email et votre mot de passe.",
+      "cannot_connect": "Échec de connexion au portail Suez (www.toutsurmoneau.fr).",
+      "captcha_required": "Le portail Suez exige un captcha (Cloudflare Turnstile) pour ce nouvel appareil ou cette IP. Connectez-vous une fois manuellement au portail depuis un navigateur pour valider l'appareil, puis réessayez."
+    },
+    "abort": {
+      "already_configured": "Ce compte est déjà configuré.",
+      "not_water_meter": "Ce point de livraison n'est pas un compteur d'eau : cette intégration ne gère que les compteurs d'eau communicants Suez."
+    }
+  }
+}

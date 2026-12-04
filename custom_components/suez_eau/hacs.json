@@ -1,0 +1,6 @@
+{
+  "name": "Suez Eau",
+  "render_readme": true,
+  "filename": "custom_components/suez_eau",
+  "homeassistant": "2024.1.0"
+}

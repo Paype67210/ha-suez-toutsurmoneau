@@ -1,0 +1,12 @@
+{
+  "domain": "suez_eau",
+  "name": "Suez Eau",
+  "codeowners": ["@msc"],
+  "config_flow": true,
+  "documentation": "https://github.com/msc/ha-suez-eau",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/msc/ha-suez-eau/issues",
+  "version": "1.0.0",
+  "requirements": []
+}

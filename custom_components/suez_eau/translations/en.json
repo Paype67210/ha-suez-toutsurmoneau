@@ -1,0 +1,28 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to the Suez Eau portal",
+        "description": "Enter the credentials of your **Tout sur mon eau** account (www.toutsurmoneau.fr): email address and password.\n\nThe price in €/m³ (incl. tax) is used to estimate the cost of your water consumption; enter the rate of your contract.\n\n*(Unofficial community module. Your credentials are stored exclusively locally on your Home Assistant server).*",
+        "data": {
+          "email": "Email address",
+          "password": "Password",
+          "price_m3": "Manual rate (€/m³ incl. tax)"
+        }
+      },
+      "account_info": {
+        "title": "Suez Eau account connected",
+        "description": "Connection successful! Summary:\n\n- **Account holder**: {customer_name}\n- **Email**: {email}\n- **Delivery point**: `{pdl}`\n- **Address**: {address}\n- **Meter**: water smart meter (serial {meter_matricule})\n- **Contract**: {tariff}\n- **Rate used**: {price_m3} €/m³\n\nClick **Submit** to create the device and its sensors."
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid Suez credentials: check your email and password.",
+      "cannot_connect": "Failed to connect to the Suez portal (www.toutsurmoneau.fr).",
+      "captcha_required": "The Suez portal requires a captcha (Cloudflare Turnstile) for this new device or IP. Log in once manually to the portal from a browser to validate the device, then try again."
+    },
+    "abort": {
+      "already_configured": "This account is already configured.",
+      "not_water_meter": "This delivery point is not a water meter: this integration only handles Suez smart water meters."
+    }
+  }
+}
