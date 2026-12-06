@@ -211,23 +211,45 @@ class SuezEauClient:
     # ------------------------------------------------------------------
     # API JSON authentifiée (avec re-authentification sur 401/403)
     # ------------------------------------------------------------------
+    @staticmethod
+    def _is_login_redirect(resp) -> bool:
+        """True si la réponse est une redirection vers la page de connexion."""
+        if resp.status not in (301, 302, 303, 307, 308):
+            return False
+        location = resp.headers.get("Location", "")
+        return "je-me-connecte" in location
+
     async def _api_get(self, path: str, params: dict = None):
         await self.ensure_authenticated()
         url = f"{BASE_URL}{API_PREFIX}{path}"
-        async with self.session.get(url, params=params, headers=self._headers(api=True)) as resp:
-            if resp.status in (401, 403):
-                _LOGGER.debug("Session Suez refusée (HTTP %s), re-authentification", resp.status)
-                self._authenticated = False
-                await self.authenticate()
-                async with self.session.get(url, params=params, headers=self._headers(api=True)) as resp2:
-                    if resp2.status != 200:
-                        body = await resp2.text(errors="replace")
-                        raise RuntimeError(f"GET {path} failed (HTTP {resp2.status}): {body[:200]}")
-                    return await resp2.json()
-            if resp.status != 200:
-                body = await resp.text(errors="replace")
-                raise RuntimeError(f"GET {path} failed (HTTP {resp.status}): {body[:200]}")
-            return await resp.json()
+        for attempt in range(2):
+            # allow_redirects=False : une session expirée se traduit par une 302
+            # vers la page de login ; en suivant la redirection on recevrait un
+            # HTTP 200 en text/html et resp.json() échouerait (ContentTypeError).
+            async with self.session.get(
+                url, params=params, headers=self._headers(api=True), allow_redirects=False
+            ) as resp:
+                if resp.status in (401, 403) or self._is_login_redirect(resp):
+                    if attempt == 0:
+                        _LOGGER.debug(
+                            "Session Suez expirée (HTTP %s), re-authentification", resp.status
+                        )
+                        self._authenticated = False
+                        await self.authenticate()
+                        continue
+                    raise AuthenticationFailedException(
+                        f"Session Suez toujours refusée après re-authentification (HTTP {resp.status})"
+                    )
+                if resp.status != 200:
+                    body = await resp.text(errors="replace")
+                    raise RuntimeError(f"GET {path} failed (HTTP {resp.status}): {body[:200]}")
+                if resp.content_type != "application/json":
+                    body = await resp.text(errors="replace")
+                    raise RuntimeError(
+                        f"GET {path} a renvoyé '{resp.content_type}' au lieu de JSON: {body[:200]}"
+                    )
+                return await resp.json()
+        raise AuthenticationFailedException("Re-authentification Suez sans effet")
 
     # ------------------------------------------------------------------
     # Découverte du compte : contrat, compteur (PDS), tarif
@@ -290,6 +312,11 @@ class SuezEauClient:
             },
         )
         measures = ((data or {}).get("content") or {}).get("measures") or []
+        _LOGGER.debug(
+            "Telemetry %s %s -> %s : %d mesures brutes, exemple: %s",
+            mode, start, end, len(measures),
+            json.dumps(measures[:2], ensure_ascii=False, default=str)[:600],
+        )
         rows = []
         for m in measures:
             day = _parse_iso_date(m.get("date"))
@@ -321,10 +348,10 @@ class SuezEauClient:
 
         price = self.real_price_m3 or self.price_m3
 
-        # --- Index et consommations journaliers (m³) ---
+        # --- Index (cumul compteur, m³) : relevé daily si dispo, sinon dernier index mensuel ---
         index_rows = []
-        daily_rows = []
-        for r in daily:
+        index_source = daily if any(r["index"] is not None for r in daily) else monthly
+        for r in index_source:
             if r["index"] is not None:
                 index_rows.append({
                     "date": r["date"].isoformat(),
@@ -332,6 +359,10 @@ class SuezEauClient:
                     "volumeIndex": round(float(r["index"]), 3),
                     "index": round(float(r["index"]), 3),
                 })
+
+        # --- Consommations journalières (m³) ---
+        daily_rows = []
+        for r in daily:
             if r["volume"] is not None:
                 vol = round(float(r["volume"]), 3)
                 daily_rows.append({

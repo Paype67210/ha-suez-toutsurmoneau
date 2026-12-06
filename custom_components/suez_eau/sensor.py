@@ -56,6 +56,7 @@ async def async_setup_entry(
         SuezForecastSensor(coordinator, entry, device_info),
         SuezForecastCostSensor(coordinator, entry, device_info),
         SuezLastReleveSensor(coordinator, entry, device_info),
+        SuezPriceSensor(coordinator, entry, device_info, hass.config.currency),
     ]
 
     async_add_entities(entities)
@@ -367,3 +368,25 @@ class SuezForecastCostSensor(SuezBaseSensor):
     def native_value(self):
         fc = self.coordinator.data.get("forecast", {})
         return round(fc.get("cost", 0.0), 2)
+
+
+class SuezPriceSensor(SuezBaseSensor):
+    """Tarif de l'eau (€/m³) remonté par le portail Suez.
+
+    Utilisable comme « prix basé sur une entité » dans la source Eau du
+    tableau de bord Énergie (entity_energy_price).
+    """
+
+    _attr_name = "Tarif de l'eau"
+    _attr_device_class = SensorDeviceClass.MONETARY
+    _attr_icon = "mdi:currency-eur"
+
+    def __init__(self, coordinator, entry, device_info, currency: str = "EUR"):
+        super().__init__(coordinator, entry, device_info)
+        self._attr_unique_id = f"{self._site_id}_tarif_m3"
+        self._attr_native_unit_of_measurement = f"{currency}/{UnitOfVolume.CUBIC_METERS}"
+
+    @property
+    def native_value(self):
+        price = self._summary().get("price_m3")
+        return round(float(price), 4) if price is not None else None
